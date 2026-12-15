@@ -1,15 +1,151 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TaskFlow</title>
-    <link rel="stylesheet" href="/css/style.css">
+<!--
+  =============================================================================
+  TaskFlow — Tela de Login (Autenticação)
+  =============================================================================
+  Objetivo:
+    Permitir acesso imediato via modo visitante/demonstrativo ou autenticação
+    com credenciais de usuário/e-mail e senha.
+
+  Estrutura da Página:
+    1. <head> ........ Metadados, Tailwind CSS, tokens do Design System e animações
+    2. Fundo ......... Formas orgânicas decorativas com animação suave
+    3. Card Login .... Logo TaskFlow, acesso visitante, formulário e rodapé
+    4. Aviso Demo .... Nota sobre expiração e isolamento dos dados em sessão
+    5. Rodapé ........ Créditos da marca (ELTRIVIAN Tecnologia)
+    6. Script ........ Controle de visibilidade de senha e validação/envio
+
+  Rota: / e /login  (backend/src/routes/pages.routes.js)
+
+  Arquivos desta tela (ver frontend/README.md):
+    CSS ... /css/base.css + /css/pages/login.css
+    JS .... /js/tailwind.config.js + /js/pages/login.js
+  =============================================================================
+--><!DOCTYPE html><html lang="pt-BR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TaskFlow — Login</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="/js/tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/pages/login.css">
 </head>
-<body>
-    <form action="" method="post">
-        <input type="text" name="task" placeholder="Digite uma nova tarefa">
-        <button type="submit">Adicionar</button>
-    </form>
-</body>
-</html>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="relative min-h-[1024px] flex flex-col justify-center items-center px-gutter-md py-gutter-xl bg-light-surface overflow-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- === ELEMENTOS DECORATIVOS DE FUNDO === -->
+    <div aria-hidden="true" class="anim-float-slow pointer-events-none fixed -top-32 -right-32 w-96 h-96 rounded-full bg-light-secondary-container/50 blur-2xl"></div>
+    <div aria-hidden="true" class="anim-float-reverse pointer-events-none fixed -bottom-32 -left-32 w-96 h-96 rounded-full bg-light-secondary-container/60 blur-2xl"></div>
+
+    <main class="relative z-10 w-full max-w-md flex flex-col gap-gutter-md">
+      <!-- === CARD CENTRAL DE AUTENTICAÇÃO === -->
+      <section aria-labelledby="login-title" class="anim-card-enter bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg sm:p-gutter-xl shadow-lg flex flex-col gap-gutter-md">
+        <!-- Logo TaskFlow e cabeçalho -->
+        <div class="anim-logo-pop flex flex-col items-center gap-gutter-sm text-center pt-gutter-xs">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAKaGaPl7zE0M-MNYjrncXe6Ym9AKEPuXlIjycpRZ5V-yzOjecEDPzytRy806R65uLECIiavTNvoTyfeD-uX3e3ddMQTGjlGhl6KV1TF7dlQbo7JpzzEVF8ppd567kDKO_EIAJKWeVeeHvg7WY4M79C92_K966omQHB6fToCuy6WAP7Wt-riaFHdsjLPwKvMTFor4ijT4aeAzKqK32ox3SeK4qEWY18hZdjD7x_I8vo433HO4zzFG4hr5w" alt="TaskFlow" class="h-12 w-auto object-contain transition-transform duration-surface-enter hover:scale-105">
+          <header class="flex flex-col gap-gutter-xs">
+            <h1 id="login-title" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">Bem-vindo ao TaskFlow</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Organize suas tarefas, acompanhe seu progresso e explore todas as funcionalidades.</p>
+          </header>
+        </div>
+
+        <!-- Acesso Demonstrativo (Destaque Principal) -->
+        <div class="anim-field-1 flex flex-col gap-gutter-xs p-gutter-md rounded-md bg-light-secondary-container/45 border border-light-primary-container/30 text-center">
+          <a href="/dashboard" id="visitor-login-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-3.5 rounded bg-light-primary-container text-light-on-primary-container font-label text-label-lg shadow-md hover:bg-light-primary hover:-translate-y-0.5 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-all duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">rocket_launch</span>
+            <span data-design-text-token="label-lg">Entrar como visitante</span>
+          </a>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Experimente o TaskFlow gratuitamente, sem precisar criar uma conta.</p>
+        </div>
+
+        <!-- Divisor visual -->
+        <div class="relative flex items-center py-1" aria-hidden="true">
+          <div class="flex-grow border-t border-light-outline-variant"></div>
+          <span class="px-3 font-label text-label-sm text-light-on-surface-variant bg-light-surface-container-lowest">ou entre com suas credenciais</span>
+          <div class="flex-grow border-t border-light-outline-variant"></div>
+        </div>
+
+        <!-- Formulário de login tradicional -->
+        <form id="login-form" class="flex flex-col gap-gutter-md" novalidate>
+          <!-- Campo: Usuário ou e-mail -->
+          <div class="anim-field-1 flex flex-col gap-gutter-xs w-full">
+            <label for="login-email" class="font-label text-label-md text-light-on-surface">
+              <span data-design-text-token="label-md">Usuário ou e-mail</span>
+            </label>
+            <div class="relative flex items-center">
+              <span aria-hidden="true" class="material-symbols-outlined text-[18px] text-light-on-surface-variant absolute left-3 pointer-events-none">person</span>
+              <input id="login-email" type="text" autocomplete="username" placeholder="Digite seu usuário ou e-mail" required class="w-full pl-10 pr-3 py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-outline font-body text-body-md focus:border-light-primary-container focus:ring-2 focus:ring-light-primary-container/20 focus:outline-none transition-colors duration-state-change ease-state-change">
+            </div>
+            <span id="login-email-error" role="alert" hidden data-design-text-token="body-sm" class="font-body text-body-sm text-light-error">Informe seu usuário ou e-mail.</span>
+          </div>
+
+          <!-- Campo: Senha -->
+          <div class="anim-field-2 flex flex-col gap-gutter-xs w-full">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <label for="login-password" class="font-label text-label-md text-light-on-surface">
+                <span data-design-text-token="label-md">Senha</span>
+              </label>
+              <a href="/forgot-password" data-design-text-token="label-sm" class="font-label text-label-sm text-light-primary-container hover:text-light-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded-sm">Esqueci minha senha</a>
+            </div>
+            <div class="relative flex items-center">
+              <span aria-hidden="true" class="material-symbols-outlined text-[18px] text-light-on-surface-variant absolute left-3 pointer-events-none">lock</span>
+              <input id="login-password" type="password" autocomplete="current-password" placeholder="Digite sua senha" required class="w-full pl-10 pr-10 py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-outline font-body text-body-md focus:border-light-primary-container focus:ring-2 focus:ring-light-primary-container/20 focus:outline-none transition-colors duration-state-change ease-state-change">
+              <button id="toggle-password-btn" type="button" aria-label="Mostrar senha" class="absolute right-2 inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface active:scale-90 transition-transform duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+                <span id="toggle-password-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility_off</span>
+              </button>
+            </div>
+            <span id="login-password-error" role="alert" hidden data-design-text-token="body-sm" class="font-body text-body-sm text-light-error">A senha é obrigatória.</span>
+          </div>
+
+          <!-- Dica de credenciais demonstrativas -->
+          <div class="p-3 rounded bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-1">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">Credenciais demonstrativas:</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface">Usuário: <strong>admin</strong> · Senha: <strong>admin</strong></span>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Essa conta possui apenas permissões demonstrativas, sem acesso administrativo.</p>
+          </div>
+
+          <!-- Alerta de credenciais inválidas -->
+          <div id="login-error" role="alert" hidden class="flex items-start gap-gutter-sm p-3 rounded bg-light-error-container text-light-on-error-container">
+            <span class="material-symbols-outlined text-[18px] shrink-0 mt-0.5" aria-hidden="true">error</span>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm">Usuário ou senha inválidos. Verifique seus dados e tente novamente.</p>
+          </div>
+
+          <!-- Botão Entrar (secundário ao botão de visitante) -->
+          <button id="login-submit-btn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="submit" class="anim-field-3 w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-low active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-all duration-state-change ease-state-change">
+            <span id="login-spinner" class="material-symbols-outlined text-[18px] animate-spin" hidden aria-hidden="true">progress_activity</span>
+            <span id="login-btn-label" data-design-text-token="label-lg">Entrar</span>
+          </button>
+        </form>
+
+        <!-- Link para cadastro -->
+        <footer class="pt-gutter-xs flex items-center justify-center gap-gutter-xs text-center">
+          <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Ainda não tem uma conta?</span>
+          <a href="/register" data-design-text-token="label-lg" class="font-label text-label-lg text-light-primary-container hover:text-light-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded-sm">Criar conta</a>
+        </footer>
+      </section>
+
+      <!-- === AVISO DE AMBIENTE DEMONSTRATIVO === -->
+      <aside aria-label="Aviso de ambiente demonstrativo" class="anim-card-enter bg-light-warning-container/60 border border-light-warning/40 rounded-lg p-gutter-md flex items-start gap-gutter-sm shadow-sm">
+        <span class="material-symbols-outlined text-[20px] text-light-warning shrink-0 mt-0.5" aria-hidden="true">info</span>
+        <div class="flex flex-col gap-1">
+          <h2 data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Ambiente demonstrativo</h2>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Este sistema foi desenvolvido para demonstração. Os dados criados durante sua visita serão excluídos ao sair ou após 10 minutos de inatividade. Não utilize informações pessoais sensíveis ou dados importantes.</p>
+        </div>
+      </aside>
+
+      <!-- === RODAPÉ INSTITUCIONAL === -->
+      <footer class="flex flex-col items-center gap-1.5 pt-gutter-xs">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Desenvolvido por</span>
+        <div class="inline-flex items-center justify-center px-3 py-1 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-sm">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBt7--iQo6Ibeh9ACTsXkeqmiMDMXVHHmJg4A7OV6nUBHM9JFROghoQIQlaXYwQPdho79QGZ4K2qe9w2uDqG7bIafpWY3ei7DtKl08ELAtDVJaPs_qz8nc7qMhGuSfOI02jgY_1hJ4CYvABh_vJ19BqY1e_IcR20YF5xrpBN3YjKKJ4sDUlSoAYUesA7wbc7lgoqnYRx4dDVEvgOhs8VVIU2-4TAa34GGk3JNjXbkT9gQ7YscOzpwBB6PsH" alt="ELTRIVIAN Tecnologia" class="h-24 w-auto object-contain">
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <script src="/js/pages/login.js"></script>
+
+
+</body></html>

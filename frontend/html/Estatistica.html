@@ -1,0 +1,392 @@
+<!--
+  =============================================================================
+  TaskFlow — Estatísticas e Relatórios de Serviços
+  =============================================================================
+  Objetivo:
+    Apresentar indicadores de desempenho, gráficos analíticos (Chart.js) e
+    tabela consolidada por categoria de serviços gerais.
+    Inicia com cards informativos de estado vazio e exibe os gráficos ao
+    receber dados via JSON/API (window.TaskFlowStats.setHasData(true)).
+
+  Estrutura da Página:
+    1. <head> ........ Metadados, Tailwind CSS, tokens, Chart.js e animações
+    2. Sidebar ....... Menu lateral desktop e cabeçalho mobile
+    3. <main> ........ Filtros de período, KPIs, 4 gráficos e tabela por categoria
+    4. Script ........ Inicialização Chart.js, controle de exibição e períodos
+
+  Rota: /statistics  (backend/src/routes/pages.routes.js)
+
+  Arquivos desta tela (ver frontend/README.md):
+    CSS ... /css/base.css + /css/pages/estatisticas.css
+    JS .... /js/tailwind.config.js + /js/pages/estatisticas.js
+  =============================================================================
+--><!DOCTYPE html><html lang="pt-BR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TaskFlow — Estatísticas</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="/js/tailwind.config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/pages/estatisticas.css">
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col lg:flex-row bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Deep Navy Desktop Sidebar -->
+    <aside aria-label="Menu lateral" class="relative hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 bg-dark-surface text-dark-on-surface justify-between min-h-[1024px] p-gutter-lg overflow-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div aria-hidden="true" class="pointer-events-none absolute -bottom-16 -left-16 w-64 h-64 rounded-full bg-light-primary-container/25 blur-2xl"></div>
+
+      <div class="relative z-10 flex flex-col gap-gutter-xl">
+        <a href="/dashboard" class="group inline-flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary rounded">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBbnj-PN-mG1dD_Zuit7HIHuq-I9nSkUJiTgxCEhFSNYNT3t3S-cNLfIoamjWw2g4twOUo172BRPCtH2bUHNMEPtFeyD-Jd0VyaVNiL9TxDS7-HOtBeRiWSWgWxzBImUCm3uz_7aB_dam8q_UOJfCAZRVygbdrfShl7O98LtucGuwe5AJqKt-dbEcBkv9C5jh4QfQqdBbpez89uW7ATaRmarTSUZk5IOVkcNhtLmI_6Gl2HmRo1_pbo0uU" alt="TaskFlow ícone" class="w-9 h-9 rounded object-cover transition-transform duration-state-change ease-state-change group-hover:scale-105">
+          <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-dark-on-surface">TaskFlow</span>
+        </a>
+
+        <nav aria-label="Navegação principal" class="flex flex-col gap-gutter-xs">
+          <a href="/dashboard" class="inline-flex items-center gap-gutter-sm px-3 py-2.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface hover:translate-x-1 font-label text-label-lg transition-[transform,background-color,color] duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">home</span>
+            <span data-design-text-token="label-lg">Dashboard</span>
+          </a>
+          <a href="/tasks" class="inline-flex items-center gap-gutter-sm px-3 py-2.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface hover:translate-x-1 font-label text-label-lg transition-[transform,background-color,color] duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">format_list_bulleted</span>
+            <span data-design-text-token="label-lg">Minhas tarefas</span>
+          </a>
+          <a href="/statistics" aria-current="page" class="inline-flex items-center gap-gutter-sm px-3 py-2.5 rounded bg-light-primary-container text-light-on-primary-container font-label text-label-lg transition-transform duration-state-change ease-state-change hover:translate-x-1">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bar_chart</span>
+            <span data-design-text-token="label-lg">Estatísticas</span>
+          </a>
+          <a href="/notifications" class="inline-flex items-center gap-gutter-sm px-3 py-2.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface hover:translate-x-1 font-label text-label-lg transition-[transform,background-color,color] duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+            <span data-design-text-token="label-lg">Notificações</span>
+          </a>
+          <a href="/profile" class="inline-flex items-center gap-gutter-sm px-3 py-2.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface hover:translate-x-1 font-label text-label-lg transition-[transform,background-color,color] duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">person</span>
+            <span data-design-text-token="label-lg">Meu perfil</span>
+          </a>
+        </nav>
+
+        <div class="pt-gutter-md border-t border-dark-outline-variant">
+          <a href="/login" class="inline-flex items-center gap-gutter-sm w-full px-3 py-2.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface hover:translate-x-1 font-label text-label-lg transition-[transform,background-color,color] duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">logout</span>
+            <span data-design-text-token="label-lg">Sair</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="relative z-10 text-dark-on-surface-variant flex flex-col gap-2">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">Sessão isolada · 10 min</span>
+        <div class="w-full rounded-md bg-light-surface-container-lowest px-2 py-1 flex items-center justify-center shadow-sm">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBt7--iQo6Ibeh9ACTsXkeqmiMDMXVHHmJg4A7OV6nUBHM9JFROghoQIQlaXYwQPdho79QGZ4K2qe9w2uDqG7bIafpWY3ei7DtKl08ELAtDVJaPs_qz8nc7qMhGuSfOI02jgY_1hJ4CYvABh_vJ19BqY1e_IcR20YF5xrpBN3YjKKJ4sDUlSoAYUesA7wbc7lgoqnYRx4dDVEvgOhs8VVIU2-4TAa34GGk3JNjXbkT9gQ7YscOzpwBB6PsH" alt="ELTRIVIAN Tecnologia" class="h-24 w-auto object-contain">
+        </div>
+      </div>
+    </aside>
+
+    <!-- Mobile Compact Header -->
+    <header class="lg:hidden bg-dark-surface text-dark-on-surface sticky top-0 z-20">
+      <div class="px-gutter-md h-14 flex items-center justify-between gap-gutter-sm">
+        <a href="/dashboard" class="inline-flex items-center gap-gutter-xs shrink-0">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBbnj-PN-mG1dD_Zuit7HIHuq-I9nSkUJiTgxCEhFSNYNT3t3S-cNLfIoamjWw2g4twOUo172BRPCtH2bUHNMEPtFeyD-Jd0VyaVNiL9TxDS7-HOtBeRiWSWgWxzBImUCm3uz_7aB_dam8q_UOJfCAZRVygbdrfShl7O98LtucGuwe5AJqKt-dbEcBkv9C5jh4QfQqdBbpez89uW7ATaRmarTSUZk5IOVkcNhtLmI_6Gl2HmRo1_pbo0uU" alt="TaskFlow ícone" class="w-7 h-7 rounded object-cover">
+          <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-dark-on-surface">TaskFlow</span>
+        </a>
+        <div class="flex items-center gap-gutter-xs">
+          <span class="px-2 py-0.5 rounded-full bg-light-warning-container/90 text-light-on-warning-container font-label text-label-sm">Demo</span>
+          <button id="mobile-menu-toggle" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="mobile-drawer" class="inline-flex items-center justify-center w-9 h-9 rounded text-dark-on-surface-variant hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">menu</span>
+          </button>
+        </div>
+      </div>
+      <nav id="mobile-drawer" hidden aria-label="Menu móvel" class="px-gutter-md pb-gutter-md flex flex-col gap-1 border-t border-dark-outline-variant">
+        <a href="/dashboard" class="px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container font-label text-label-md">Dashboard</a>
+        <a href="/tasks" class="px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container font-label text-label-md">Minhas tarefas</a>
+        <a href="/statistics" aria-current="page" class="px-3 py-2 rounded bg-light-primary-container text-light-on-primary-container font-label text-label-md">Estatísticas</a>
+        <a href="/notifications" class="px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container font-label text-label-md">Notificações</a>
+        <a href="/profile" class="px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container font-label text-label-md">Meu perfil</a>
+        <a href="/login" class="px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container font-label text-label-md">Sair</a>
+      </nav>
+    </header>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="relative z-30 px-gutter-md sm:px-gutter-xl pt-gutter-lg pb-gutter-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md anim-fade-up">
+        <div class="flex flex-col gap-gutter-xs min-w-0">
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">Estatísticas e desempenho</h1>
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-warning-container text-light-on-warning-container font-label text-label-sm">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">science</span>
+              <span>Modo demonstração</span>
+            </span>
+          </div>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Análise detalhada de produtividade, distribuição por categoria, prazos e ritmo de conclusão.</p>
+        </div>
+
+        <div class="flex items-center justify-between sm:justify-end gap-gutter-sm shrink-0">
+          <a href="/notifications" aria-label="Abrir central de notificações" class="relative inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+            <span data-design-text-token="label-sm" class="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-light-error text-light-on-error font-label text-label-sm flex items-center justify-center tabular-nums shadow-sm">4</span>
+          </a>
+          <a href="/profile" class="group inline-flex items-center gap-gutter-sm pl-1 pr-2 py-1 rounded-full hover:bg-light-surface-container-low transition-colors duration-state-change">
+            <span class="w-9 h-9 rounded-full bg-light-primary-container text-light-on-primary-container flex items-center justify-center shrink-0">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">V</span>
+            </span>
+            <span data-design-text-token="label-lg" class="hidden sm:inline font-label text-label-lg text-light-on-surface">Visitante</span>
+          </a>
+        </div>
+      </header>
+
+      <main class="flex-1 w-full max-w-6xl mx-auto px-gutter-md sm:px-gutter-xl pb-gutter-xl flex flex-col gap-gutter-lg">
+        <!-- Period & Assignee Controls -->
+        <section aria-label="Filtros de estatísticas" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm anim-card-enter">
+          <div role="group" aria-label="Período de análise" class="flex flex-wrap items-center gap-gutter-xs">
+            <button type="button" data-period="7" class="stats-period-btn px-3 py-1.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm">Últimos 7 dias</button>
+            <button type="button" data-period="30" class="stats-period-btn px-3 py-1.5 rounded-full bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-sm">Últimos 30 dias</button>
+            <button type="button" data-period="90" class="stats-period-btn px-3 py-1.5 rounded-full bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-sm">Últimos 90 dias</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <label for="stats-assignee-select" class="font-label text-label-sm text-light-on-surface-variant shrink-0">Responsável:</label>
+            <select id="stats-assignee-select" class="pl-3 pr-8 py-1.5 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-sm focus:border-light-primary-container focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+              <option value="all">Todos os responsáveis</option>
+              <option value="user-1">Visitante (Você)</option>
+              <option value="user-2">Ana Paula (Demo)</option>
+              <option value="user-3">Lucas (Demo)</option>
+              <option value="user-4">Mariana (Demo)</option>
+            </select>
+          </div>
+        </section>
+
+        <!-- 4 Detailed KPIs -->
+        <section aria-label="Indicadores avançados" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-md items-stretch anim-card-enter">
+          <article class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <div class="w-10 h-10 rounded bg-light-secondary-container text-light-primary-container flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">trending_up</span>
+              </div>
+              <div class="flex flex-col">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Taxa de conclusão</span>
+                <strong id="kpi-rate" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface tabular-nums">62%</strong>
+              </div>
+            </div>
+            <div class="w-full h-2 rounded-full bg-light-surface-container overflow-hidden">
+              <div id="kpi-rate-bar" class="h-full rounded-full bg-light-primary-container" style="width: 62%;"></div>
+            </div>
+          </article>
+
+          <article class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <div class="w-10 h-10 rounded bg-light-success-container text-light-success flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">timer</span>
+              </div>
+              <div class="flex flex-col">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Tempo médio</span>
+                <strong id="kpi-avg-time" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface tabular-nums">1,8 dias</strong>
+              </div>
+            </div>
+            <p id="kpi-avg-desc" data-design-text-token="body-sm" class="font-body text-body-sm text-light-success">14% mais rápido que o período anterior</p>
+          </article>
+
+          <article class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <div class="w-10 h-10 rounded bg-light-warning-container text-light-warning flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">local_fire_department</span>
+              </div>
+              <div class="flex flex-col">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Sequência produtiva</span>
+                <strong id="kpi-streak" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface tabular-nums">5 dias</strong>
+              </div>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant text-balance">Dias consecutivos concluindo tarefas</p>
+          </article>
+
+          <article class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <div class="w-10 h-10 rounded bg-light-secondary-container text-light-primary-container flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">event_available</span>
+              </div>
+              <div class="flex flex-col">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Entregas no prazo</span>
+                <strong id="kpi-ontime" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface tabular-nums">88%</strong>
+              </div>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Cumprimento dos prazos definidos</p>
+          </article>
+        </section>
+
+        <!-- 4 Interactive Charts -->
+        <section aria-label="Gráficos detalhados" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md items-stretch anim-card-enter">
+          <article class="lg:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md sm:p-gutter-lg shadow-sm flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Evolução de criação vs. conclusão</h2>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Tendência temporal</span>
+            </div>
+            <div id="stats-line-wrap" class="relative h-64 w-full">
+              <canvas id="stats-line-chart" aria-label="Gráfico de evolução da produtividade"></canvas>
+            </div>
+            <div id="stats-line-empty" hidden class="h-64 w-full rounded-md border border-dashed border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col items-center justify-center text-center gap-gutter-xs">
+              <div class="w-11 h-11 rounded-full bg-light-secondary-container text-light-primary-container flex items-center justify-center">
+                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">show_chart</span>
+              </div>
+              <p data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Sem histórico de criação e conclusão</p>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant max-w-sm">Assim que houver tarefas registradas neste período, a linha temporal será exibida automaticamente.</p>
+            </div>
+          </article>
+
+          <article class="lg:col-span-5 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md sm:p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Distribuição geral</h2>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Status atual</span>
+            </div>
+            <div id="stats-doughnut-wrap" class="flex flex-col justify-between gap-gutter-sm flex-1">
+              <div class="relative h-52 w-full flex items-center justify-center">
+                <div class="pointer-events-none absolute z-0 flex flex-col items-center justify-center">
+                  <span id="stats-doughnut-total" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface tabular-nums leading-none">24</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Total</span>
+                </div>
+                <canvas id="stats-doughnut-chart" class="relative z-10" aria-label="Gráfico de distribuição das tarefas"></canvas>
+              </div>
+              <div class="flex flex-wrap items-center justify-center gap-gutter-md pt-1">
+                <span class="inline-flex items-center gap-1.5 font-label text-label-sm text-light-on-surface-variant">
+                  <span class="w-2.5 h-2.5 rounded-full bg-light-warning shrink-0" aria-hidden="true"></span>
+                  <span>Pendentes</span>
+                </span>
+                <span class="inline-flex items-center gap-1.5 font-label text-label-sm text-light-on-surface-variant">
+                  <span class="w-2.5 h-2.5 rounded-full bg-light-success shrink-0" aria-hidden="true"></span>
+                  <span>Concluídas</span>
+                </span>
+              </div>
+            </div>
+            <div id="stats-doughnut-empty" hidden class="h-64 w-full rounded-md border border-dashed border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col items-center justify-center text-center gap-gutter-xs">
+              <div class="w-11 h-11 rounded-full bg-light-secondary-container text-light-primary-container flex items-center justify-center">
+                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">donut_large</span>
+              </div>
+              <p data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Nenhuma tarefa para distribuir</p>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant max-w-xs">Crie tarefas em Minhas tarefas para acompanhar a proporção por status.</p>
+            </div>
+          </article>
+
+          <article class="lg:col-span-6 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md sm:p-gutter-lg shadow-sm flex flex-col gap-gutter-sm">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Tarefas concluídas por período</h2>
+            <div id="stats-bar-wrap" class="relative h-60 w-full">
+              <canvas id="stats-bar-chart" aria-label="Gráfico de tarefas concluídas por período"></canvas>
+            </div>
+            <div id="stats-bar-empty" hidden class="h-60 w-full rounded-md border border-dashed border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col items-center justify-center text-center gap-gutter-xs">
+              <div class="w-11 h-11 rounded-full bg-light-secondary-container text-light-primary-container flex items-center justify-center">
+                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">bar_chart</span>
+              </div>
+              <p data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Sem conclusões no período</p>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant max-w-sm">Quando tarefas forem finalizadas, o gráfico de barras mostrará o total concluído.</p>
+            </div>
+          </article>
+
+          <article class="lg:col-span-6 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md sm:p-gutter-lg shadow-sm flex flex-col gap-gutter-sm">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Carga e entregas por responsável (Demo)</h2>
+            <div id="stats-assignee-wrap" class="relative h-60 w-full">
+              <canvas id="stats-assignee-chart" aria-label="Gráfico por responsável"></canvas>
+            </div>
+            <div id="stats-assignee-empty" hidden class="h-60 w-full rounded-md border border-dashed border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col items-center justify-center text-center gap-gutter-xs">
+              <div class="w-11 h-11 rounded-full bg-light-secondary-container text-light-primary-container flex items-center justify-center">
+                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">group</span>
+              </div>
+              <p data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Sem atribuições no momento</p>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant max-w-sm">Atribua tarefas aos responsáveis para comparar a carga de trabalho da equipe.</p>
+            </div>
+          </article>
+        </section>
+
+        <!-- Detailed Breakdown Table -->
+        <section aria-labelledby="category-table-heading" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md sm:p-gutter-lg shadow-sm flex flex-col gap-gutter-md anim-card-enter">
+          <div class="flex flex-col gap-0.5">
+            <h2 id="category-table-heading" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Desempenho por categoria</h2>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Distribuição consolidada das tarefas no ambiente demonstrativo.</p>
+          </div>
+          <div id="stats-table-empty" hidden class="rounded-md border border-dashed border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col items-center justify-center text-center gap-gutter-xs">
+            <div class="w-11 h-11 rounded-full bg-light-secondary-container text-light-primary-container flex items-center justify-center">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">category</span>
+            </div>
+            <p data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Nenhuma categoria com dados</p>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant max-w-md">A tabela consolidada por categoria será preenchida assim que novas tarefas forem adicionadas.</p>
+            <a href="/tasks" class="mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-light-primary-container text-light-on-primary-container font-label text-label-sm hover:bg-light-primary">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+              <span>Ir para Minhas tarefas</span>
+            </a>
+          </div>
+          <div id="stats-table-wrap" class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-light-outline-variant text-light-on-surface-variant font-label text-label-md">
+                  <th class="py-2.5 pr-4">Categoria</th>
+                  <th class="py-2.5 px-4">Total</th>
+                  <th class="py-2.5 px-4">Pendentes</th>
+                  <th class="py-2.5 px-4">Concluídas</th>
+                  <th class="py-2.5 pl-4">Taxa de conclusão</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-light-outline-variant font-body text-body-md">
+                <tr>
+                  <td class="py-3 pr-4 font-medium text-light-on-surface">Operações &amp; Logística</td>
+                  <td class="py-3 px-4 tabular-nums">7</td>
+                  <td class="py-3 px-4 tabular-nums">3</td>
+                  <td class="py-3 px-4 tabular-nums">4</td>
+                  <td class="py-3 pl-4">
+                    <div class="flex items-center gap-2">
+                      <div class="w-24 h-2 rounded-full bg-light-surface-container overflow-hidden"><div class="h-full bg-light-primary-container" style="width: 57%;"></div></div>
+                      <span class="font-mono text-mono-sm tabular-nums">57%</span>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="py-3 pr-4 font-medium text-light-on-surface">Relatórios &amp; Auditoria</td>
+                  <td class="py-3 px-4 tabular-nums">5</td>
+                  <td class="py-3 px-4 tabular-nums">1</td>
+                  <td class="py-3 px-4 tabular-nums">4</td>
+                  <td class="py-3 pl-4">
+                    <div class="flex items-center gap-2">
+                      <div class="w-24 h-2 rounded-full bg-light-surface-container overflow-hidden"><div class="h-full bg-light-success" style="width: 80%;"></div></div>
+                      <span class="font-mono text-mono-sm tabular-nums">80%</span>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="py-3 pr-4 font-medium text-light-on-surface">Planejamento &amp; Agenda</td>
+                  <td class="py-3 px-4 tabular-nums">6</td>
+                  <td class="py-3 px-4 tabular-nums">2</td>
+                  <td class="py-3 px-4 tabular-nums">4</td>
+                  <td class="py-3 pl-4">
+                    <div class="flex items-center gap-2">
+                      <div class="w-24 h-2 rounded-full bg-light-surface-container overflow-hidden"><div class="h-full bg-light-primary-container" style="width: 67%;"></div></div>
+                      <span class="font-mono text-mono-sm tabular-nums">67%</span>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="py-3 pr-4 font-medium text-light-on-surface">Atendimento &amp; Administrativo</td>
+                  <td class="py-3 px-4 tabular-nums">6</td>
+                  <td class="py-3 px-4 tabular-nums">3</td>
+                  <td class="py-3 px-4 tabular-nums">3</td>
+                  <td class="py-3 pl-4">
+                    <div class="flex items-center gap-2">
+                      <div class="w-24 h-2 rounded-full bg-light-surface-container overflow-hidden"><div class="h-full bg-light-warning" style="width: 50%;"></div></div>
+                      <span class="font-mono text-mono-sm tabular-nums">50%</span>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Mobile Portfolio Footer -->
+        <footer class="flex flex-col items-center gap-1.5 pt-gutter-sm lg:hidden">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Desenvolvido por</span>
+          <div class="inline-flex items-center justify-center px-3 py-1 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-sm">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBt7--iQo6Ibeh9ACTsXkeqmiMDMXVHHmJg4A7OV6nUBHM9JFROghoQIQlaXYwQPdho79QGZ4K2qe9w2uDqG7bIafpWY3ei7DtKl08ELAtDVJaPs_qz8nc7qMhGuSfOI02jgY_1hJ4CYvABh_vJ19BqY1e_IcR20YF5xrpBN3YjKKJ4sDUlSoAYUesA7wbc7lgoqnYRx4dDVEvgOhs8VVIU2-4TAa34GGk3JNjXbkT9gQ7YscOzpwBB6PsH" alt="ELTRIVIAN Tecnologia" class="h-20 w-auto object-contain">
+          </div>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/pages/estatisticas.js"></script>
+
+
+</body></html>

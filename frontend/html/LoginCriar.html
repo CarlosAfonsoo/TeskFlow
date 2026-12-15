@@ -1,0 +1,167 @@
+<!--
+  =============================================================================
+  TaskFlow — Tela de Cadastro (Criação de Conta)
+  =============================================================================
+  Objetivo:
+    Permitir que novos usuários criem uma conta com validação em tempo real
+    dos requisitos de senha, ou acessem rapidamente como visitante.
+
+  Estrutura da Página:
+    1. <head> ........ Metadados, Tailwind CSS, tokens do Design System e animações
+    2. Fundo ......... Formas orgânicas decorativas
+    3. Card Cadastro . Logo, formulário (nome, e-mail, senha + checklist, confirmação)
+    4. Rodapé ........ Créditos da marca (ELTRIVIAN Tecnologia)
+    5. Script ........ Alternância de visibilidade, checklist de senha e envio
+
+  Rota: /register  (backend/src/routes/pages.routes.js)
+
+  Arquivos desta tela (ver frontend/README.md):
+    CSS ... /css/base.css + /css/pages/cadastro.css
+    JS .... /js/tailwind.config.js + /js/pages/cadastro.js
+  =============================================================================
+--><!DOCTYPE html><html lang="pt-BR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TaskFlow — Cadastro</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="/js/tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/pages/cadastro.css">
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="relative min-h-[1024px] flex flex-col justify-center items-center px-gutter-md py-gutter-xl bg-light-surface overflow-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- === ELEMENTOS DECORATIVOS DE FUNDO === -->
+    <div aria-hidden="true" class="anim-float-slow pointer-events-none fixed -top-32 -right-32 w-96 h-96 rounded-full bg-light-secondary-container/50 blur-2xl"></div>
+    <div aria-hidden="true" class="anim-float-reverse pointer-events-none fixed -bottom-32 -left-32 w-96 h-96 rounded-full bg-light-secondary-container/60 blur-2xl"></div>
+
+    <main class="relative z-10 w-full max-w-md flex flex-col gap-gutter-md">
+      <!-- === CARD CENTRAL DE CADASTRO === -->
+      <section aria-labelledby="register-title" class="anim-card-enter bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg sm:p-gutter-xl shadow-lg flex flex-col gap-gutter-lg">
+        <!-- Logo TaskFlow e título -->
+        <div class="anim-logo-pop flex flex-col items-center gap-gutter-md text-center pt-gutter-xs">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAKaGaPl7zE0M-MNYjrncXe6Ym9AKEPuXlIjycpRZ5V-yzOjecEDPzytRy806R65uLECIiavTNvoTyfeD-uX3e3ddMQTGjlGhl6KV1TF7dlQbo7JpzzEVF8ppd567kDKO_EIAJKWeVeeHvg7WY4M79C92_K966omQHB6fToCuy6WAP7Wt-riaFHdsjLPwKvMTFor4ijT4aeAzKqK32ox3SeK4qEWY18hZdjD7x_I8vo433HO4zzFG4hr5w" alt="TaskFlow" class="h-12 w-auto object-contain transition-transform duration-surface-enter hover:scale-105">
+          <header class="flex flex-col gap-gutter-xs">
+            <h1 id="register-title" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">Crie sua conta</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Comece a organizar suas tarefas em poucos passos.</p>
+          </header>
+        </div>
+
+        <form id="register-form" class="flex flex-col gap-gutter-md" novalidate>
+          <!-- Nome completo -->
+          <div class="flex flex-col gap-gutter-xs w-full">
+            <label for="register-name" class="font-label text-label-md text-light-on-surface">
+              <span data-design-text-token="label-md">Nome completo</span>
+            </label>
+            <div class="relative flex items-center">
+              <span aria-hidden="true" class="material-symbols-outlined text-[18px] text-light-on-surface-variant absolute left-3 pointer-events-none">person</span>
+              <input id="register-name" type="text" autocomplete="name" placeholder="Digite seu nome completo" required class="w-full pl-10 pr-3 py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-outline font-body text-body-md focus:border-light-primary-container focus:ring-2 focus:ring-light-primary-container/20 focus:outline-none transition-colors duration-state-change ease-state-change">
+            </div>
+            <span id="register-name-error" role="alert" hidden data-design-text-token="body-sm" class="font-body text-body-sm text-light-error">Informe seu nome completo.</span>
+          </div>
+
+          <!-- E-mail -->
+          <div class="flex flex-col gap-gutter-xs w-full">
+            <label for="register-email" class="font-label text-label-md text-light-on-surface">
+              <span data-design-text-token="label-md">E-mail</span>
+            </label>
+            <div class="relative flex items-center">
+              <span aria-hidden="true" class="material-symbols-outlined text-[18px] text-light-on-surface-variant absolute left-3 pointer-events-none">mail</span>
+              <input id="register-email" type="email" autocomplete="email" inputmode="email" placeholder="Digite seu e-mail" required class="w-full pl-10 pr-3 py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-outline font-body text-body-md focus:border-light-primary-container focus:ring-2 focus:ring-light-primary-container/20 focus:outline-none transition-colors duration-state-change ease-state-change">
+            </div>
+            <span id="register-email-error" role="alert" hidden data-design-text-token="body-sm" class="font-body text-body-sm text-light-error">Informe um endereço de e-mail válido.</span>
+          </div>
+
+          <!-- Senha -->
+          <div class="flex flex-col gap-gutter-xs w-full">
+            <label for="register-password" class="font-label text-label-md text-light-on-surface">
+              <span data-design-text-token="label-md">Senha</span>
+            </label>
+            <div class="relative flex items-center">
+              <span aria-hidden="true" class="material-symbols-outlined text-[18px] text-light-on-surface-variant absolute left-3 pointer-events-none">lock</span>
+              <input id="register-password" type="password" autocomplete="new-password" placeholder="Crie uma senha forte" required class="w-full pl-10 pr-10 py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-outline font-body text-body-md focus:border-light-primary-container focus:ring-2 focus:ring-light-primary-container/20 focus:outline-none transition-colors duration-state-change ease-state-change">
+              <button id="toggle-register-password" type="button" aria-label="Mostrar senha" class="absolute right-2 inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+                <span id="toggle-register-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility_off</span>
+              </button>
+            </div>
+
+            <!-- Indicador visual de requisitos de senha -->
+            <ul aria-label="Requisitos de senha" class="flex flex-col gap-gutter-xs pt-1">
+              <li id="req-length" class="inline-flex items-center gap-gutter-xs text-light-on-surface-variant">
+                <span class="req-icon material-symbols-outlined text-[16px]" aria-hidden="true">radio_button_unchecked</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm">Mínimo de 8 caracteres</span>
+              </li>
+              <li id="req-upper" class="inline-flex items-center gap-gutter-xs text-light-on-surface-variant">
+                <span class="req-icon material-symbols-outlined text-[16px]" aria-hidden="true">radio_button_unchecked</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm">Pelo menos uma letra maiúscula</span>
+              </li>
+              <li id="req-number" class="inline-flex items-center gap-gutter-xs text-light-on-surface-variant">
+                <span class="req-icon material-symbols-outlined text-[16px]" aria-hidden="true">radio_button_unchecked</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm">Pelo menos um número</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Confirmar senha -->
+          <div class="flex flex-col gap-gutter-xs w-full">
+            <label for="register-confirm-password" class="font-label text-label-md text-light-on-surface">
+              <span data-design-text-token="label-md">Confirmar senha</span>
+            </label>
+            <div class="relative flex items-center">
+              <span aria-hidden="true" class="material-symbols-outlined text-[18px] text-light-on-surface-variant absolute left-3 pointer-events-none">lock_reset</span>
+              <input id="register-confirm-password" type="password" autocomplete="new-password" placeholder="Repita a senha" required class="w-full pl-10 pr-10 py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-outline font-body text-body-md focus:border-light-primary-container focus:ring-2 focus:ring-light-primary-container/20 focus:outline-none transition-colors duration-state-change ease-state-change">
+              <button id="toggle-confirm-password" type="button" aria-label="Mostrar confirmação de senha" class="absolute right-2 inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+                <span id="toggle-confirm-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility_off</span>
+              </button>
+            </div>
+            <span id="register-confirm-error" role="alert" hidden data-design-text-token="body-sm" class="font-body text-body-sm text-light-error">As senhas não coincidem.</span>
+          </div>
+
+          <!-- Opção destacada: Entrar como visitante -->
+          <div class="p-3 rounded-md bg-light-secondary-container/45 border border-light-primary-container/30 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">Prefere não se cadastrar?</span>
+            <a href="/dashboard" class="inline-flex items-center justify-center gap-gutter-xs px-3 py-1.5 rounded bg-light-primary-container text-light-on-primary-container font-label text-label-md hover:bg-light-primary transition-colors duration-state-change shrink-0">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">rocket_launch</span>
+              <span>Entrar como visitante</span>
+            </a>
+          </div>
+
+          <!-- Aviso de armazenamento temporário -->
+          <div class="p-3 rounded bg-light-surface-container-low border border-light-outline-variant flex items-start gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px] text-light-warning shrink-0 mt-0.5" aria-hidden="true">info</span>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">As contas criadas durante a demonstração não possuem garantia de armazenamento permanente.</p>
+          </div>
+
+          <!-- Mensagem de cadastro realizado -->
+          <div id="register-success" role="status" hidden class="flex items-start gap-gutter-sm p-3 rounded bg-light-success-container text-light-on-success-container">
+            <span class="material-symbols-outlined text-[18px] shrink-0 mt-0.5" aria-hidden="true">check_circle</span>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm">Conta criada com sucesso! Redirecionando para o painel...</p>
+          </div>
+
+          <!-- Botão Criar conta -->
+          <button id="register-submit-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-3 rounded bg-light-primary-container text-light-on-primary-container font-label text-label-lg hover:bg-light-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change mt-gutter-xs">
+            <span id="register-spinner" class="material-symbols-outlined text-[18px] animate-spin" hidden aria-hidden="true">progress_activity</span>
+            <span id="register-btn-label" data-design-text-token="label-lg">Criar conta</span>
+          </button>
+        </form>
+
+        <footer class="pt-gutter-xs flex items-center justify-center gap-gutter-xs text-center">
+          <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Já possui uma conta?</span>
+          <a href="/login" data-design-text-token="label-lg" class="font-label text-label-lg text-light-primary-container hover:text-light-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded-sm">Voltar ao login</a>
+        </footer>
+      </section>
+
+      <footer class="flex flex-col items-center gap-1.5 pt-gutter-xs">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Desenvolvido por</span>
+        <div class="inline-flex items-center justify-center px-3 py-1 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-sm">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBt7--iQo6Ibeh9ACTsXkeqmiMDMXVHHmJg4A7OV6nUBHM9JFROghoQIQlaXYwQPdho79QGZ4K2qe9w2uDqG7bIafpWY3ei7DtKl08ELAtDVJaPs_qz8nc7qMhGuSfOI02jgY_1hJ4CYvABh_vJ19BqY1e_IcR20YF5xrpBN3YjKKJ4sDUlSoAYUesA7wbc7lgoqnYRx4dDVEvgOhs8VVIU2-4TAa34GGk3JNjXbkT9gQ7YscOzpwBB6PsH" alt="ELTRIVIAN Tecnologia" class="h-24 w-auto object-contain">
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <script src="/js/pages/cadastro.js"></script>
+
+
+</body></html>

@@ -1,0 +1,576 @@
+<!--
+  =============================================================================
+  TaskFlow — Dashboard Principal (Visão Geral de Serviços e Tarefas)
+  =============================================================================
+  Objetivo:
+    Centralizar KPIs, gráficos de produtividade (Chart.js), notificações em
+    tempo real e gerenciamento rápido de tarefas (criação, edição, conclusão e
+    exclusão). Inicia vazio e sincroniza automaticamente quando houver dados.
+
+  Estrutura da Página:
+    1. <head> ........ Metadados, Tailwind CSS, tokens, Chart.js e animações
+    2. Sidebar ....... Menu lateral desktop (tema dark-surface)
+    3. Top Bar ....... Saudação, sininho de notificações e painel dropdown
+    4. <main> ........ Banner demo, KPIs, gráficos Chart.js e lista de tarefas
+    5. Modais ........ Criar/Editar tarefa, Confirmar exclusão e Sessão
+    6. Script ........ Contrato TaskFlowAPI, Chart.js, CRUD e notificações
+
+  Rota: /dashboard  (backend/src/routes/pages.routes.js)
+
+  Arquivos desta tela (ver frontend/README.md):
+    CSS ... /css/base.css + /css/pages/dashboard.css
+    JS .... /js/tailwind.config.js + /js/pages/dashboard.js
+  =============================================================================
+--><!DOCTYPE html><html lang="pt-BR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TaskFlow — Dashboard</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="/js/tailwind.config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/pages/dashboard.css">
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col lg:flex-row bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Deep Navy Desktop Sidebar matching reference -->
+    <aside aria-label="Menu lateral" class="relative hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 bg-dark-surface text-dark-on-surface justify-between min-h-[1024px] p-gutter-lg overflow-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <!-- Subtle blue glow at bottom of sidebar -->
+      <div aria-hidden="true" class="pointer-events-none absolute -bottom-16 -left-16 w-64 h-64 rounded-full bg-light-primary-container/25 blur-2xl"></div>
+
+      <div class="relative z-10 flex flex-col gap-gutter-xl">
+        <a href="/dashboard" class="group inline-flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary rounded">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBbnj-PN-mG1dD_Zuit7HIHuq-I9nSkUJiTgxCEhFSNYNT3t3S-cNLfIoamjWw2g4twOUo172BRPCtH2bUHNMEPtFeyD-Jd0VyaVNiL9TxDS7-HOtBeRiWSWgWxzBImUCm3uz_7aB_dam8q_UOJfCAZRVygbdrfShl7O98LtucGuwe5AJqKt-dbEcBkv9C5jh4QfQqdBbpez89uW7ATaRmarTSUZk5IOVkcNhtLmI_6Gl2HmRo1_pbo0uU" alt="TaskFlow ícone" class="w-9 h-9 rounded object-cover transition-transform duration-state-change ease-state-change group-hover:scale-105">
+          <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-dark-on-surface">TaskFlow</span>
+        </a>
+
+        <nav aria-label="Navegação principal" class="flex flex-col gap-gutter-xs">
+          <a href="/dashboard" aria-current="page" class="inline-flex items-center gap-gutter-sm px-3 py-2.5 rounded bg-light-primary-container text-light-on-primary-container font-label text-label-lg transition-transform duration-state-change ease-state-change hover:translate-x-1">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">home</span>
+            <span data-design-text-token="label-lg">Dashboard</span>
+          </a>
+          <a href="/tasks" class="inline-flex items-center gap-gutter-sm px-3 py-2.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface hover:translate-x-1 font-label text-label-lg transition-[transform,background-color,color] duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">format_list_bulleted</span>
+            <span data-design-text-token="label-lg">Minhas tarefas</span>
+          </a>
+          <a href="/statistics" class="inline-flex items-center gap-gutter-sm px-3 py-2.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface hover:translate-x-1 font-label text-label-lg transition-[transform,background-color,color] duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bar_chart</span>
+            <span data-design-text-token="label-lg">Estatísticas</span>
+          </a>
+          <a href="/notifications" id="sidebar-notif-link" class="inline-flex items-center gap-gutter-sm w-full px-3 py-2.5 rounded text-left text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface hover:translate-x-1 font-label text-label-lg transition-[transform,background-color,color] duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+            <span data-design-text-token="label-lg">Notificações</span>
+          </a>
+          <a href="/profile" class="inline-flex items-center gap-gutter-sm px-3 py-2.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface hover:translate-x-1 font-label text-label-lg transition-[transform,background-color,color] duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">person</span>
+            <span data-design-text-token="label-lg">Meu perfil</span>
+          </a>
+        </nav>
+
+        <div class="pt-gutter-md border-t border-dark-outline-variant">
+          <a href="/login" class="inline-flex items-center gap-gutter-sm w-full px-3 py-2.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface hover:translate-x-1 font-label text-label-lg transition-[transform,background-color,color] duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">logout</span>
+            <span data-design-text-token="label-lg">Sair</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="relative z-10 text-dark-on-surface-variant flex flex-col gap-2">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">Sessão isolada · 10 min</span>
+        <div class="w-full rounded-md bg-light-surface-container-lowest px-2 py-1 flex items-center justify-center shadow-sm">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBt7--iQo6Ibeh9ACTsXkeqmiMDMXVHHmJg4A7OV6nUBHM9JFROghoQIQlaXYwQPdho79QGZ4K2qe9w2uDqG7bIafpWY3ei7DtKl08ELAtDVJaPs_qz8nc7qMhGuSfOI02jgY_1hJ4CYvABh_vJ19BqY1e_IcR20YF5xrpBN3YjKKJ4sDUlSoAYUesA7wbc7lgoqnYRx4dDVEvgOhs8VVIU2-4TAa34GGk3JNjXbkT9gQ7YscOzpwBB6PsH" alt="ELTRIVIAN Tecnologia" class="h-24 w-auto object-contain">
+        </div>
+      </div>
+    </aside>
+
+    <!-- Mobile Compact Header & Collapsible Menu -->
+    <header class="lg:hidden bg-dark-surface text-dark-on-surface sticky top-0 z-20">
+      <div class="px-gutter-md h-14 flex items-center justify-between gap-gutter-sm">
+        <a href="/dashboard" class="inline-flex items-center gap-gutter-xs shrink-0">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBbnj-PN-mG1dD_Zuit7HIHuq-I9nSkUJiTgxCEhFSNYNT3t3S-cNLfIoamjWw2g4twOUo172BRPCtH2bUHNMEPtFeyD-Jd0VyaVNiL9TxDS7-HOtBeRiWSWgWxzBImUCm3uz_7aB_dam8q_UOJfCAZRVygbdrfShl7O98LtucGuwe5AJqKt-dbEcBkv9C5jh4QfQqdBbpez89uW7ATaRmarTSUZk5IOVkcNhtLmI_6Gl2HmRo1_pbo0uU" alt="TaskFlow ícone" class="w-7 h-7 rounded object-cover">
+          <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-dark-on-surface">TaskFlow</span>
+        </a>
+        <div class="flex items-center gap-gutter-xs">
+          <span class="px-2 py-0.5 rounded-full bg-light-warning-container/90 text-light-on-warning-container font-label text-label-sm">Demo</span>
+          <button id="mobile-menu-toggle" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="mobile-drawer" class="inline-flex items-center justify-center w-9 h-9 rounded text-dark-on-surface-variant hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">menu</span>
+          </button>
+        </div>
+      </div>
+      <nav id="mobile-drawer" hidden aria-label="Menu móvel" class="px-gutter-md pb-gutter-md flex flex-col gap-1 border-t border-dark-outline-variant">
+        <a href="/dashboard" aria-current="page" class="px-3 py-2 rounded bg-light-primary-container text-light-on-primary-container font-label text-label-md">Dashboard</a>
+        <a href="/tasks" class="px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container font-label text-label-md">Minhas tarefas</a>
+        <a href="/statistics" class="px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container font-label text-label-md">Estatísticas</a>
+        <a href="/notifications" class="px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container font-label text-label-md">Notificações</a>
+        <a href="/profile" class="px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container font-label text-label-md">Meu perfil</a>
+        <a href="/login" class="px-3 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container font-label text-label-md">Sair</a>
+      </nav>
+    </header>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Bar -->
+      <header class="relative z-30 px-gutter-md sm:px-gutter-xl pt-gutter-lg pb-gutter-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md anim-fade-up">
+        <div class="flex flex-col gap-gutter-xs min-w-0">
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface flex items-center gap-gutter-xs">
+              <span>Olá, visitante!</span>
+              <span class="material-symbols-outlined text-[26px] text-light-warning anim-wave" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">waving_hand</span>
+            </h1>
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-warning-container text-light-on-warning-container font-label text-label-sm">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">science</span>
+              <span>Modo demonstração</span>
+            </span>
+          </div>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Acompanhe suas tarefas e sua produtividade.</p>
+        </div>
+
+        <div class="flex items-center justify-between sm:justify-end gap-gutter-sm shrink-0">
+          <div class="hidden xl:flex items-center gap-1 mr-1">
+            <button type="button" id="preview-inactivity-btn" class="px-2 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-sm">Aviso 10 min</button>
+            <button type="button" id="preview-expired-btn" class="px-2 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-sm">Expirada</button>
+          </div>
+          <!-- Notifications Bell & Floating Panel -->
+          <div id="notifications-wrapper" class="relative">
+            <button id="notifications-bell-btn" type="button" aria-label="Abrir notificações" aria-expanded="false" aria-controls="notifications-panel" class="relative inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:bg-light-surface-container-low hover:scale-105 active:scale-95 transition-[transform,background-color] duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+              <span id="unread-badge" data-design-text-token="label-sm" class="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-light-error text-light-on-error font-label text-label-sm flex items-center justify-center tabular-nums shadow-sm">2</span>
+            </button>
+
+            <!-- Floating Notifications Panel -->
+            <section id="notifications-panel" hidden aria-label="Central de notificações" class="anim-panel-in fixed left-4 right-4 top-28 sm:absolute sm:left-auto sm:right-0 sm:top-12 sm:w-96 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-xl z-40 flex flex-col overflow-hidden">
+              <header class="px-gutter-md py-3 border-b border-light-outline-variant flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-xs">
+                  <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Notificações</h2>
+                  <span id="panel-unread-pill" data-design-text-token="label-sm" class="px-2 py-0.5 rounded-full bg-light-secondary-container text-light-primary-container font-label text-label-sm tabular-nums">2 novas</span>
+                </div>
+                <button id="mark-all-read-btn" type="button" class="font-label text-label-sm text-light-primary-container hover:text-light-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded px-1 py-0.5">Marcar todas como lidas</button>
+              </header>
+
+              <!-- Filter Tabs: Todas / Não lidas -->
+              <div class="px-gutter-md py-2 bg-light-surface border-b border-light-outline-variant flex items-center justify-between gap-gutter-xs">
+                <div role="tablist" aria-label="Filtrar notificações" class="flex items-center gap-gutter-xs">
+                  <button type="button" role="tab" aria-selected="true" data-notif-filter="all" class="notif-filter-tab px-2.5 py-1 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm transition-colors duration-state-change">Todas</button>
+                  <button type="button" role="tab" aria-selected="false" data-notif-filter="unread" class="notif-filter-tab px-2.5 py-1 rounded-full bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-sm transition-colors duration-state-change">Não lidas</button>
+                </div>
+                <div class="flex items-center gap-1" aria-label="Simular estado da central">
+                  <button type="button" data-notif-state="list" class="notif-state-btn px-1.5 py-0.5 rounded bg-light-surface-container text-light-on-surface font-label text-label-sm">Lista</button>
+                  <button type="button" data-notif-state="empty" class="notif-state-btn px-1.5 py-0.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-sm">Vazia</button>
+                  <button type="button" data-notif-state="loading" class="notif-state-btn px-1.5 py-0.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-sm">Carreg.</button>
+                  <button type="button" data-notif-state="error" class="notif-state-btn px-1.5 py-0.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-sm">Erro</button>
+                </div>
+              </div>
+
+              <!-- Notification List -->
+              <div id="notifications-list" class="max-h-80 overflow-y-auto divide-y divide-light-outline-variant"></div>
+
+              <!-- Notification Empty State -->
+              <div id="notifications-empty" hidden class="px-gutter-md py-gutter-xl flex flex-col items-center justify-center text-center gap-gutter-sm">
+                <div class="w-11 h-11 rounded-full bg-light-secondary-container text-light-primary-container flex items-center justify-center">
+                  <span class="material-symbols-outlined text-[22px]" aria-hidden="true">notifications_off</span>
+                </div>
+                <p data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Tudo em dia!</p>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Você não possui novas notificações.</p>
+              </div>
+
+              <!-- Notification Loading State -->
+              <div id="notifications-loading" hidden aria-busy="true" class="p-gutter-md flex flex-col gap-gutter-sm">
+                <div class="flex items-start gap-gutter-sm animate-pulse">
+                  <div class="w-8 h-8 rounded-full bg-light-surface-container shrink-0"></div>
+                  <div class="flex-1 flex flex-col gap-1.5">
+                    <div class="h-3.5 w-2/3 rounded bg-light-surface-container"></div>
+                    <div class="h-3 w-full rounded bg-light-surface-container-low"></div>
+                  </div>
+                </div>
+                <div class="flex items-start gap-gutter-sm animate-pulse">
+                  <div class="w-8 h-8 rounded-full bg-light-surface-container shrink-0"></div>
+                  <div class="flex-1 flex flex-col gap-1.5">
+                    <div class="h-3.5 w-1/2 rounded bg-light-surface-container"></div>
+                    <div class="h-3 w-4/5 rounded bg-light-surface-container-low"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Notification Error State -->
+              <div id="notifications-error" hidden role="alert" class="p-gutter-md flex flex-col items-center text-center gap-gutter-sm">
+                <div class="w-10 h-10 rounded-full bg-light-error-container text-light-error flex items-center justify-center">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">error</span>
+                </div>
+                <p data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Erro ao carregar notificações</p>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Não foi possível atualizar suas notificações.</p>
+                <button type="button" id="retry-notifications-btn" class="px-3 py-1.5 rounded bg-light-primary-container text-light-on-primary-container font-label text-label-sm hover:bg-light-primary">Tentar novamente</button>
+              </div>
+            </section>
+          </div>
+
+          <a href="/profile" class="group inline-flex items-center gap-gutter-sm pl-1 pr-2 py-1 rounded-full hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
+            <span class="w-9 h-9 rounded-full bg-light-primary-container text-light-on-primary-container flex items-center justify-center shrink-0 transition-transform duration-state-change ease-state-change group-hover:scale-105">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">V</span>
+            </span>
+            <span data-design-text-token="label-lg" class="hidden sm:inline font-label text-label-lg text-light-on-surface">Visitante</span>
+          </a>
+        </div>
+      </header>
+
+      <main class="flex-1 w-full max-w-6xl mx-auto px-gutter-md sm:px-gutter-xl pb-gutter-xl flex flex-col gap-gutter-lg">
+        <!-- 4 Indicator Cards -->
+        <section aria-label="Indicadores estatísticos" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-md items-stretch">
+          <!-- 1. Total de tarefas -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-md anim-card-enter hover:-translate-y-1 hover:shadow-md transition-[transform,box-shadow] duration-surface-enter ease-surface-enter" style="animation-delay: 60ms;">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <div class="w-11 h-11 rounded bg-light-secondary-container text-light-primary-container flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[24px]" aria-hidden="true">checklist</span>
+                </div>
+                <div class="flex flex-col">
+                  <h2 data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Total de tarefas</h2>
+                  <p id="metric-total" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface tabular-nums">5</p>
+                </div>
+              </div>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Total geral no ambiente</p>
+          </article>
+
+          <!-- 2. Tarefas pendentes -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-md anim-card-enter hover:-translate-y-1 hover:shadow-md transition-[transform,box-shadow] duration-surface-enter ease-surface-enter" style="animation-delay: 120ms;">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <div class="w-11 h-11 rounded bg-light-warning-container text-light-warning flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[24px]" aria-hidden="true">schedule</span>
+                </div>
+                <div class="flex flex-col">
+                  <h2 data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Tarefas pendentes</h2>
+                  <p id="metric-pending" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface tabular-nums">3</p>
+                </div>
+              </div>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-warning">Aguardando conclusão</p>
+          </article>
+
+          <!-- 3. Tarefas concluídas -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-md anim-card-enter hover:-translate-y-1 hover:shadow-md transition-[transform,box-shadow] duration-surface-enter ease-surface-enter" style="animation-delay: 180ms;">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <div class="w-11 h-11 rounded bg-light-success-container text-light-success flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[24px]" aria-hidden="true">check_circle</span>
+                </div>
+                <div class="flex flex-col">
+                  <h2 data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Tarefas concluídas</h2>
+                  <p id="metric-completed" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface tabular-nums">2</p>
+                </div>
+              </div>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-success">Finalizadas com sucesso</p>
+          </article>
+
+          <!-- 4. Taxa de conclusão -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-md anim-card-enter hover:-translate-y-1 hover:shadow-md transition-[transform,box-shadow] duration-surface-enter ease-surface-enter" style="animation-delay: 240ms;">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <div class="w-11 h-11 rounded bg-light-secondary-container text-light-primary-container flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[24px]" aria-hidden="true">trending_up</span>
+                </div>
+                <div class="flex flex-col">
+                  <h2 data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Taxa de conclusão</h2>
+                  <p id="metric-completion-rate" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface tabular-nums">40%</p>
+                </div>
+              </div>
+            </div>
+            <div class="w-full h-2 rounded-full bg-light-surface-container overflow-hidden" role="progressbar" aria-label="Taxa de conclusão" aria-valuemin="0" aria-valuemax="100" aria-valuenow="40">
+              <div id="completion-progress-bar" class="h-full rounded-full bg-light-primary-container transition-[width] duration-surface-enter" style="width: 40%;"></div>
+            </div>
+          </article>
+        </section>
+
+        <!-- Gráficos e Estatísticas (Chart.js) -->
+        <section id="stats-section" aria-labelledby="stats-heading" class="flex flex-col gap-gutter-md anim-card-enter" style="animation-delay: 260ms;">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[22px] text-light-primary-container" aria-hidden="true">bar_chart</span>
+              <h2 id="stats-heading" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Estatísticas de produtividade</h2>
+            </div>
+            <div role="group" aria-label="Filtrar período dos gráficos" class="flex flex-wrap items-center gap-gutter-xs">
+              <button type="button" data-period="7" class="period-btn px-3 py-1.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm transition-colors duration-state-change">Últimos 7 dias</button>
+              <button type="button" data-period="30" class="period-btn px-3 py-1.5 rounded-full bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-sm transition-colors duration-state-change">Últimos 30 dias</button>
+              <button type="button" data-period="90" class="period-btn px-3 py-1.5 rounded-full bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-sm transition-colors duration-state-change">Últimos 90 dias</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md items-stretch">
+            <!-- Gráfico 1: Evolução da produtividade (Linhas) -->
+            <article class="lg:col-span-5 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md sm:p-gutter-lg shadow-sm flex flex-col gap-gutter-sm">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Evolução da produtividade</h3>
+              <div id="chart-productivity-wrap" class="relative h-56 w-full">
+                <canvas id="chart-productivity" aria-label="Gráfico de evolução da produtividade"></canvas>
+              </div>
+              <div id="chart-productivity-empty" hidden class="h-56 w-full rounded-md border border-dashed border-light-outline-variant bg-light-surface p-gutter-md flex flex-col items-center justify-center text-center gap-gutter-xs">
+                <div class="w-10 h-10 rounded-full bg-light-secondary-container text-light-primary-container flex items-center justify-center">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">show_chart</span>
+                </div>
+                <p data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Sem dados de evolução</p>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant max-w-xs">Cadastre ou conclua tarefas para visualizar a curva de produtividade no período.</p>
+              </div>
+            </article>
+
+            <!-- Gráfico 2: Distribuição das tarefas (Rosca) -->
+            <article class="lg:col-span-3 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md sm:p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-sm">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Distribuição das tarefas</h3>
+              <div id="chart-distribution-wrap" class="flex flex-col justify-between gap-gutter-sm flex-1">
+                <div class="relative h-44 w-full flex items-center justify-center">
+                  <div class="pointer-events-none absolute z-0 flex flex-col items-center justify-center">
+                    <span id="doughnut-total-center" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface tabular-nums leading-none">5</span>
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Total</span>
+                  </div>
+                  <canvas id="chart-distribution" class="relative z-10" aria-label="Gráfico de distribuição das tarefas"></canvas>
+                </div>
+                <div class="flex flex-wrap items-center justify-center gap-x-gutter-md gap-y-1 pt-1">
+                  <span class="inline-flex items-center gap-1.5 font-label text-label-sm text-light-on-surface-variant">
+                    <span class="w-2.5 h-2.5 rounded-full bg-light-warning shrink-0" aria-hidden="true"></span>
+                    <span>Pendentes</span>
+                  </span>
+                  <span class="inline-flex items-center gap-1.5 font-label text-label-sm text-light-on-surface-variant">
+                    <span class="w-2.5 h-2.5 rounded-full bg-light-success shrink-0" aria-hidden="true"></span>
+                    <span>Concluídas</span>
+                  </span>
+                </div>
+              </div>
+              <div id="chart-distribution-empty" hidden class="h-56 w-full rounded-md border border-dashed border-light-outline-variant bg-light-surface p-gutter-md flex flex-col items-center justify-center text-center gap-gutter-xs">
+                <div class="w-10 h-10 rounded-full bg-light-secondary-container text-light-primary-container flex items-center justify-center">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">donut_large</span>
+                </div>
+                <p data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Nenhuma tarefa ativa</p>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">A proporção entre pendentes e concluídas aparecerá aqui quando houver tarefas.</p>
+              </div>
+            </article>
+
+            <!-- Gráfico 3: Tarefas concluídas por período (Barras) -->
+            <article class="lg:col-span-4 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md sm:p-gutter-lg shadow-sm flex flex-col gap-gutter-sm">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Tarefas concluídas por período</h3>
+              <div id="chart-completed-period-wrap" class="relative h-56 w-full">
+                <canvas id="chart-completed-period" aria-label="Gráfico de tarefas concluídas por período"></canvas>
+              </div>
+              <div id="chart-completed-period-empty" hidden class="h-56 w-full rounded-md border border-dashed border-light-outline-variant bg-light-surface p-gutter-md flex flex-col items-center justify-center text-center gap-gutter-xs">
+                <div class="w-10 h-10 rounded-full bg-light-secondary-container text-light-primary-container flex items-center justify-center">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bar_chart</span>
+                </div>
+                <p data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Sem entregas registradas</p>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Conclua atividades para acompanhar o volume de entregas por período.</p>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- Tasks Panel matching reference -->
+        <section aria-labelledby="task-list-heading" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md sm:p-gutter-lg shadow-sm flex flex-col gap-gutter-md anim-card-enter" style="animation-delay: 280ms;">
+          <!-- Header row -->
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[22px] text-light-on-surface" aria-hidden="true">format_list_bulleted</span>
+              <h2 id="task-list-heading" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Minhas tarefas</h2>
+            </div>
+
+            <button id="open-create-modal-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="group inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded bg-light-primary-container text-light-on-primary-container font-label text-label-lg hover:bg-light-primary hover:-translate-y-0.5 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-[transform,background-color] duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-[18px] transition-transform duration-state-change ease-state-change group-hover:rotate-90" aria-hidden="true">add</span>
+              <span data-design-text-token="label-lg">Nova tarefa</span>
+            </button>
+          </div>
+
+          <!-- Filter pills + Search + View State Switcher -->
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-gutter-sm pb-gutter-sm border-b border-light-outline-variant">
+            <div role="tablist" aria-label="Filtrar tarefas" class="flex flex-wrap items-center gap-gutter-xs">
+              <button type="button" role="tab" aria-selected="true" data-filter="all" class="filter-tab inline-flex items-center gap-gutter-xs px-3 py-1.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-md hover:scale-[1.02] active:scale-95 transition-[transform,background-color,color] duration-state-change ease-state-change">
+                <span data-design-text-token="label-md">Todas</span>
+                <span id="filter-count-all" data-design-text-token="label-sm" class="px-1.5 py-0.5 rounded-full bg-light-surface-bright text-light-primary font-label text-label-sm tabular-nums">5</span>
+              </button>
+              <button type="button" role="tab" aria-selected="false" data-filter="pending" class="filter-tab inline-flex items-center gap-gutter-xs px-3 py-1.5 rounded-full bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-md hover:scale-[1.02] active:scale-95 transition-[transform,background-color,color] duration-state-change ease-state-change">
+                <span data-design-text-token="label-md">Pendentes</span>
+                <span id="filter-count-pending" data-design-text-token="label-sm" class="px-1.5 py-0.5 rounded-full bg-light-surface-container text-light-on-surface font-label text-label-sm tabular-nums">3</span>
+              </button>
+              <button type="button" role="tab" aria-selected="false" data-filter="completed" class="filter-tab inline-flex items-center gap-gutter-xs px-3 py-1.5 rounded-full bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-md hover:scale-[1.02] active:scale-95 transition-[transform,background-color,color] duration-state-change ease-state-change">
+                <span data-design-text-token="label-md">Concluídas</span>
+                <span id="filter-count-completed" data-design-text-token="label-sm" class="px-1.5 py-0.5 rounded-full bg-light-surface-container text-light-on-surface font-label text-label-sm tabular-nums">2</span>
+              </button>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center gap-gutter-sm">
+              <div class="relative flex items-center">
+                <span aria-hidden="true" class="material-symbols-outlined text-[18px] text-light-on-surface-variant absolute left-3 pointer-events-none">search</span>
+                <input id="task-search-input" type="search" aria-label="Buscar tarefa" placeholder="Buscar tarefa..." class="w-full sm:w-56 pl-9 pr-3 py-1.5 rounded border border-light-outline-variant bg-light-surface text-light-on-surface placeholder:text-light-outline font-body text-body-md focus:border-light-primary-container focus:ring-2 focus:ring-light-primary-container/20 focus:outline-none">
+              </div>
+            </div>
+          </div>
+
+          <!-- State 1: Task Table-List (populated dynamically from backend JSON or user actions) -->
+          <div id="state-list" class="flex flex-col divide-y divide-light-outline-variant">
+            <!-- Table Header (Desktop) -->
+            <div class="hidden md:grid md:grid-cols-12 items-center gap-gutter-md py-2 px-2 text-light-on-surface-variant">
+              <div class="col-span-6 font-label text-label-md"><span data-design-text-token="label-md">Tarefa</span></div>
+              <div class="col-span-2 font-label text-label-md"><span data-design-text-token="label-md">Status</span></div>
+              <div class="col-span-2 font-label text-label-md"><span data-design-text-token="label-md">Data de criação</span></div>
+              <div class="col-span-2 text-right font-label text-label-md"><span data-design-text-token="label-md">Ações</span></div>
+            </div>
+          </div>
+
+          <!-- State 2: Empty State -->
+          <div id="state-empty" hidden class="py-gutter-xl flex flex-col items-center justify-center text-center gap-gutter-md">
+            <div class="w-12 h-12 rounded-full bg-light-surface-container-low text-light-on-surface-variant flex items-center justify-center">
+              <span class="material-symbols-outlined text-[24px]" aria-hidden="true">inbox</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs max-w-sm">
+              <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Nenhuma tarefa cadastrada</h3>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Crie sua primeira tarefa para começar a acompanhar seu progresso diário.</p>
+            </div>
+            <button type="button" id="empty-create-btn" class="inline-flex items-center gap-gutter-xs px-gutter-md py-2 rounded bg-light-primary-container text-light-on-primary-container font-label text-label-lg hover:bg-light-primary">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+              <span data-design-text-token="label-lg">Criar primeira tarefa</span>
+            </button>
+          </div>
+
+          <!-- State 3: Loading State -->
+          <div id="state-loading" hidden aria-busy="true" class="flex flex-col gap-gutter-sm py-gutter-sm">
+            <div class="border border-light-outline-variant rounded-md p-gutter-md animate-pulse flex flex-col gap-gutter-sm">
+              <div class="h-5 w-1/3 rounded bg-light-surface-container"></div>
+              <div class="h-4 w-2/3 rounded bg-light-surface-container-low"></div>
+            </div>
+            <div class="border border-light-outline-variant rounded-md p-gutter-md animate-pulse flex flex-col gap-gutter-sm">
+              <div class="h-5 w-1/2 rounded bg-light-surface-container"></div>
+              <div class="h-4 w-1/2 rounded bg-light-surface-container-low"></div>
+            </div>
+          </div>
+
+          <!-- State 4: Error State -->
+          <div id="state-error" hidden role="alert" class="bg-light-error-container border border-light-error rounded-md p-gutter-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md text-light-on-error-container">
+            <div class="flex items-start gap-gutter-sm">
+              <span class="material-symbols-outlined text-[22px] shrink-0 mt-0.5" aria-hidden="true">error</span>
+              <div class="flex flex-col gap-gutter-xs">
+                <h3 data-design-text-token="title-md" class="font-title text-title-md">Erro ao carregar tarefas</h3>
+                <p data-design-text-token="body-md" class="font-body text-body-md">Não foi possível conectar ao servidor. Tente novamente em alguns instantes.</p>
+              </div>
+            </div>
+            <button type="button" id="retry-load-btn" class="px-gutter-md py-2 rounded bg-light-error text-light-on-error font-label text-label-lg shrink-0">
+              <span data-design-text-token="label-lg">Tentar novamente</span>
+            </button>
+          </div>
+        </section>
+
+        <footer class="flex flex-col items-center gap-1.5 pt-gutter-sm lg:hidden">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Desenvolvido por</span>
+          <div class="inline-flex items-center justify-center px-3 py-1 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-sm">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBt7--iQo6Ibeh9ACTsXkeqmiMDMXVHHmJg4A7OV6nUBHM9JFROghoQIQlaXYwQPdho79QGZ4K2qe9w2uDqG7bIafpWY3ei7DtKl08ELAtDVJaPs_qz8nc7qMhGuSfOI02jgY_1hJ4CYvABh_vJ19BqY1e_IcR20YF5xrpBN3YjKKJ4sDUlSoAYUesA7wbc7lgoqnYRx4dDVEvgOhs8VVIU2-4TAa34GGk3JNjXbkT9gQ7YscOzpwBB6PsH" alt="ELTRIVIAN Tecnologia" class="h-20 w-auto object-contain">
+          </div>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <!-- Create/Edit Task Modal -->
+  <dialog id="task-modal" data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" aria-labelledby="task-modal-title" class="w-full max-w-lg rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg shadow-xl backdrop:bg-light-inverse-surface/40">
+    <header class="flex items-start justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant">
+      <div class="flex flex-col gap-gutter-xs">
+        <h2 id="task-modal-title" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Nova tarefa</h2>
+        <p id="task-modal-desc" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Toda nova tarefa inicia com o status Pendente.</p>
+      </div>
+      <button type="button" id="close-task-modal" aria-label="Fechar diálogo" class="inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:bg-light-surface-container-low">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+      </button>
+    </header>
+    <form id="task-form" class="py-gutter-md flex flex-col gap-gutter-md">
+      <label class="flex flex-col gap-gutter-xs w-full">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Título</span>
+        <input id="task-title-input" type="text" required placeholder="Ex.: Finalizar o relatório mensal" class="w-full px-3 py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md focus:border-light-primary-container focus:ring-2 focus:ring-light-primary-container/20 focus:outline-none">
+      </label>
+      <label class="flex flex-col gap-gutter-xs w-full">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Descrição</span>
+        <textarea id="task-desc-input" rows="3" placeholder="Detalhes da tarefa..." class="w-full px-3 py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md focus:border-light-primary-container focus:ring-2 focus:ring-light-primary-container/20 focus:outline-none"></textarea>
+      </label>
+      <label class="flex flex-col gap-gutter-xs w-full">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Responsável pela tarefa</span>
+        <select id="task-assignee-input" name="assignee_id" class="w-full px-3 py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md focus:border-light-primary-container focus:ring-2 focus:ring-light-primary-container/20 focus:outline-none">
+          <option value>Nenhum (atribuir automaticamente ao criador)</option>
+          <option value="user-1">Visitante (Você)</option>
+          <option value="user-2">Ana Paula (Demo)</option>
+          <option value="user-3">Lucas (Demo)</option>
+          <option value="user-4">Mariana (Demo)</option>
+        </select>
+        <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Responsáveis demonstrativos pertencem exclusivamente ao seu ambiente isolado.</span>
+      </label>
+      <div id="task-status-group" hidden class="flex flex-col gap-gutter-xs w-full">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Status</span>
+        <select id="task-status-input" class="w-full px-3 py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md focus:border-light-primary-container focus:ring-2 focus:ring-light-primary-container/20 focus:outline-none">
+          <option value="pending">Pendente</option>
+          <option value="completed">Concluída</option>
+        </select>
+      </div>
+      <footer class="flex items-center justify-end gap-gutter-sm pt-gutter-md border-t border-light-outline-variant">
+        <button type="button" id="cancel-task-modal" class="px-gutter-md py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-low">
+          <span data-design-text-token="label-lg">Cancelar</span>
+        </button>
+        <button type="submit" class="px-gutter-md py-2 rounded bg-light-primary-container text-light-on-primary-container font-label text-label-lg hover:bg-light-primary">
+          <span id="task-submit-label" data-design-text-token="label-lg">Criar tarefa</span>
+        </button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Delete Confirmation Modal -->
+  <dialog id="delete-modal" role="alertdialog" data-component-id="modal-alert" data-component-type="modal" data-component-variant="alert" aria-labelledby="delete-modal-title" aria-describedby="delete-modal-body" class="w-full max-w-md rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg shadow-xl backdrop:bg-light-inverse-surface/40">
+    <header class="flex items-center gap-gutter-sm pb-gutter-sm">
+      <div class="w-10 h-10 rounded-full bg-light-error-container text-light-error flex items-center justify-center shrink-0">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">warning</span>
+      </div>
+      <h2 id="delete-modal-title" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Excluir tarefa?</h2>
+    </header>
+    <div id="delete-modal-body" class="pb-gutter-lg flex flex-col gap-gutter-sm">
+      <div class="px-3 py-2 rounded bg-light-surface-container-low border border-light-outline-variant">
+        <p id="delete-task-name" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface"></p>
+      </div>
+      <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Você está prestes a excluir a tarefa selecionada. Esta ação não poderá ser desfeita.</p>
+    </div>
+    <footer class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-gutter-sm">
+      <button type="button" id="cancel-delete-modal" class="w-full sm:w-auto px-gutter-md py-2.5 rounded bg-light-surface-container-low text-light-on-surface font-label text-label-lg hover:bg-light-surface-container disabled:opacity-50 transition-colors duration-state-change">
+        <span data-design-text-token="label-lg">Cancelar</span>
+      </button>
+      <button type="button" id="confirm-delete-modal" class="w-full sm:w-auto inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-2.5 rounded bg-light-error text-light-on-error font-label text-label-lg hover:opacity-90 disabled:opacity-60 transition-opacity duration-state-change">
+        <span id="delete-spinner" hidden class="material-symbols-outlined text-[18px] animate-spin" aria-hidden="true">progress_activity</span>
+        <span id="delete-btn-label" data-design-text-token="label-lg">Excluir tarefa</span>
+      </button>
+    </footer>
+  </dialog>
+
+  <!-- Inactivity Warning Modal (10-min backend-controlled session) -->
+  <dialog id="inactivity-modal" role="alertdialog" aria-labelledby="inactivity-title" class="w-full max-w-md rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg shadow-xl backdrop:bg-light-inverse-surface/40">
+    <header class="flex items-center gap-gutter-sm pb-gutter-sm">
+      <div class="w-10 h-10 rounded-full bg-light-warning-container text-light-warning flex items-center justify-center shrink-0">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">hourglass_bottom</span>
+      </div>
+      <h2 id="inactivity-title" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Sua sessão está prestes a expirar.</h2>
+    </header>
+    <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant pb-gutter-lg">Você está há alguns minutos sem interagir com o sistema. Confirme para manter seu ambiente demonstrativo ativo.</p>
+    <footer class="flex items-center justify-end gap-gutter-sm">
+      <button type="button" id="continue-session-btn" class="px-gutter-md py-2.5 rounded bg-light-primary-container text-light-on-primary-container font-label text-label-lg hover:bg-light-primary">Continuar sessão</button>
+    </footer>
+  </dialog>
+
+  <!-- Session Expired Modal -->
+  <dialog id="session-expired-modal" role="alertdialog" aria-labelledby="expired-title" class="w-full max-w-md rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg shadow-xl backdrop:bg-light-inverse-surface/50">
+    <header class="flex items-center gap-gutter-sm pb-gutter-sm">
+      <div class="w-10 h-10 rounded-full bg-light-error-container text-light-error flex items-center justify-center shrink-0">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">timer_off</span>
+      </div>
+      <h2 id="expired-title" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Sessão encerrada por inatividade.</h2>
+    </header>
+    <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant pb-gutter-lg">Seus dados demonstrativos foram excluídos.</p>
+    <footer class="flex items-center justify-end">
+      <a href="/login" class="px-gutter-md py-2.5 rounded bg-light-primary-container text-light-on-primary-container font-label text-label-lg hover:bg-light-primary">Voltar ao login</a>
+    </footer>
+  </dialog>
+
+  <!-- Toast Notification Container (Top-Right, non-blocking) -->
+  <div id="toast-container" aria-live="polite" aria-atomic="true" class="fixed top-4 right-4 z-50 flex flex-col gap-gutter-sm w-[calc(100vw-2rem)] max-w-sm pointer-events-none"></div>
+
+  <script src="/js/pages/dashboard.js"></script>
+
+
+</body></html>

@@ -1,0 +1,23 @@
+/*
+ * =============================================================================
+ * TaskFlow — Estilos da tela: Meu Perfil
+ * =============================================================================
+ * Usado por: frontend/html/Perfil.html
+ * Carregado depois de: css/base.css (regras comuns a todas as telas)
+ *
+ * Contém apenas o que o Tailwind não cobre: @keyframes, classes de animação
+ * (.anim-*) e o respectivo bloco prefers-reduced-motion.
+ *
+ * Atenção: os nomes de @keyframes (ex.: cardEnter, fadeSlideUp) se repetem
+ * entre telas com valores diferentes. Por isso cada tela tem o seu arquivo;
+ * não junte estes arquivos num só sem renomear os keyframes.
+ * =============================================================================
+ */
+
+@keyframes cardEnter { from { opacity: 0; transform: translateY(14px) scale(0.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes fadeSlideUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.anim-card-enter { animation: cardEnter 360ms cubic-bezier(0.2, 0, 0, 1) 80ms both; }
+.anim-header-enter { animation: fadeSlideUp 300ms cubic-bezier(0.2, 0, 0, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .anim-card-enter, .anim-header-enter { animation: none !important; }
+}

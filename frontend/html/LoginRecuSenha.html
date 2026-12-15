@@ -1,0 +1,130 @@
+<!--
+  =============================================================================
+  TaskFlow — Tela de Recuperação de Senha (Esqueci a Senha)
+  =============================================================================
+  Objetivo:
+    Permitir que usuários com conta cadastrada solicitem um link de
+    redefinição de senha por e-mail, com confirmação visual de envio.
+
+  Estrutura da Página:
+    1. <head> ........ Metadados, Tailwind CSS, tokens do Design System e animações
+    2. Fundo ......... Formas orgânicas decorativas com animação suave
+    3. Card .......... Logo TaskFlow, formulário de e-mail, confirmação e retorno
+    4. Aviso Demo .... Nota sobre contas demonstrativas e expiração de sessão
+    5. Rodapé ........ Créditos da marca (ELTRIVIAN Tecnologia)
+    6. Script ........ Validação de e-mail, estado de envio e transição para sucesso
+
+  Rota: /forgot-password  (backend/src/routes/pages.routes.js)
+
+  Arquivos desta tela (ver frontend/README.md):
+    CSS ... /css/base.css + /css/pages/recuperar-senha.css
+    JS .... /js/tailwind.config.js + /js/pages/recuperar-senha.js
+  =============================================================================
+--><!DOCTYPE html><html lang="pt-BR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TaskFlow — Esqueci a Senha</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="/js/tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/pages/recuperar-senha.css">
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="relative min-h-[1024px] flex flex-col justify-center items-center px-gutter-md py-gutter-xl bg-light-surface overflow-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- === ELEMENTOS DECORATIVOS DE FUNDO === -->
+    <div aria-hidden="true" class="anim-float-slow pointer-events-none fixed -top-32 -right-32 w-96 h-96 rounded-full bg-light-secondary-container/50 blur-2xl"></div>
+    <div aria-hidden="true" class="anim-float-reverse pointer-events-none fixed -bottom-32 -left-32 w-96 h-96 rounded-full bg-light-secondary-container/60 blur-2xl"></div>
+
+    <main class="relative z-10 w-full max-w-md flex flex-col gap-gutter-md">
+      <!-- === CARD CENTRAL DE RECUPERAÇÃO DE SENHA === -->
+      <section aria-labelledby="forgot-title" class="anim-card-enter bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg sm:p-gutter-xl shadow-lg flex flex-col gap-gutter-lg">
+        <!-- Logo TaskFlow e cabeçalho -->
+        <div class="anim-logo-pop flex flex-col items-center gap-gutter-md text-center pt-gutter-xs">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAKaGaPl7zE0M-MNYjrncXe6Ym9AKEPuXlIjycpRZ5V-yzOjecEDPzytRy806R65uLECIiavTNvoTyfeD-uX3e3ddMQTGjlGhl6KV1TF7dlQbo7JpzzEVF8ppd567kDKO_EIAJKWeVeeHvg7WY4M79C92_K966omQHB6fToCuy6WAP7Wt-riaFHdsjLPwKvMTFor4ijT4aeAzKqK32ox3SeK4qEWY18hZdjD7x_I8vo433HO4zzFG4hr5w" alt="TaskFlow" class="h-12 w-auto object-contain transition-transform duration-surface-enter hover:scale-105">
+          <header class="flex flex-col gap-gutter-xs">
+            <h1 id="forgot-title" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface text-balance">Recuperar senha</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">Informe o e-mail cadastrado na sua conta para receber as instruções de redefinição.</p>
+          </header>
+        </div>
+
+        <!-- Etapa 1: Formulário de solicitação -->
+        <form id="forgot-form" class="flex flex-col gap-gutter-md" novalidate>
+          <!-- Campo: E-mail -->
+          <div class="anim-field-1 flex flex-col gap-gutter-xs w-full">
+            <label for="forgot-email" class="font-label text-label-md text-light-on-surface">
+              <span data-design-text-token="label-md">E-mail</span>
+            </label>
+            <div class="relative flex items-center">
+              <span aria-hidden="true" class="material-symbols-outlined text-[18px] text-light-on-surface-variant absolute left-3 pointer-events-none">mail</span>
+              <input id="forgot-email" type="email" autocomplete="email" inputmode="email" placeholder="Digite seu e-mail cadastrado" required class="w-full pl-10 pr-3 py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-outline font-body text-body-md focus:border-light-primary-container focus:ring-2 focus:ring-light-primary-container/20 focus:outline-none transition-colors duration-state-change ease-state-change">
+            </div>
+            <span id="forgot-email-error" role="alert" hidden data-design-text-token="body-sm" class="font-body text-body-sm text-light-error">Informe um endereço de e-mail válido.</span>
+          </div>
+
+          <!-- Orientação sobre conta demonstrativa -->
+          <div class="anim-field-2 p-3 rounded bg-light-surface-container-low border border-light-outline-variant flex items-start gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px] text-light-primary-container shrink-0 mt-0.5" aria-hidden="true">info</span>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant text-pretty">A recuperação por e-mail se aplica às contas criadas no cadastro. A conta demonstrativa (<strong>admin</strong>) não permite redefinição.</p>
+          </div>
+
+          <!-- Botão Enviar instruções -->
+          <button id="forgot-submit-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="anim-field-2 w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-3 rounded bg-light-primary-container text-light-on-primary-container font-label text-label-lg hover:bg-light-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change">
+            <span id="forgot-spinner" class="material-symbols-outlined text-[18px] animate-spin" hidden aria-hidden="true">progress_activity</span>
+            <span id="forgot-btn-label" data-design-text-token="label-lg">Enviar link de recuperação</span>
+          </button>
+        </form>
+
+        <!-- Etapa 2: Confirmação de envio -->
+        <div id="forgot-success-panel" role="status" hidden class="flex flex-col items-center text-center gap-gutter-md py-gutter-sm">
+          <div class="w-12 h-12 rounded-full bg-light-success-container text-light-success flex items-center justify-center">
+            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">mark_email_read</span>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Instruções enviadas</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">
+              Se existir uma conta para <strong id="sent-email-display" class="text-light-on-surface"></strong>, enviaremos um link para redefinir sua senha em instantes.
+            </p>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Verifique também a caixa de spam ou lixo eletrônico.</p>
+          </div>
+          <div class="w-full flex flex-col gap-gutter-sm pt-gutter-xs">
+            <a href="/login" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded bg-light-primary-container text-light-on-primary-container font-label text-label-lg hover:bg-light-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change">
+              <span data-design-text-token="label-lg">Voltar ao login</span>
+            </a>
+            <button id="resend-reset-btn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change">
+              <span data-design-text-token="label-lg">Tentar outro e-mail</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Link de retorno -->
+        <footer id="forgot-card-footer" class="pt-gutter-xs flex items-center justify-center gap-gutter-xs text-center">
+          <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Lembrou sua senha?</span>
+          <a href="/login" data-design-text-token="label-lg" class="font-label text-label-lg text-light-primary-container hover:text-light-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded-sm">Voltar ao login</a>
+        </footer>
+      </section>
+
+      <!-- === AVISO DE AMBIENTE DEMONSTRATIVO === -->
+      <aside aria-label="Aviso de ambiente demonstrativo" class="anim-card-enter bg-light-warning-container/60 border border-light-warning/40 rounded-lg p-gutter-md flex items-start gap-gutter-sm shadow-sm">
+        <span class="material-symbols-outlined text-[20px] text-light-warning shrink-0 mt-0.5" aria-hidden="true">info</span>
+        <div class="flex flex-col gap-1">
+          <h2 data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Ambiente demonstrativo</h2>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Este sistema foi desenvolvido para demonstração. Os dados criados durante sua visita serão excluídos ao sair ou após 10 minutos de inatividade.</p>
+        </div>
+      </aside>
+
+      <!-- === RODAPÉ INSTITUCIONAL === -->
+      <footer class="flex flex-col items-center gap-1.5 pt-gutter-xs">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Desenvolvido por</span>
+        <div class="inline-flex items-center justify-center px-3 py-1 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-sm">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBt7--iQo6Ibeh9ACTsXkeqmiMDMXVHHmJg4A7OV6nUBHM9JFROghoQIQlaXYwQPdho79QGZ4K2qe9w2uDqG7bIafpWY3ei7DtKl08ELAtDVJaPs_qz8nc7qMhGuSfOI02jgY_1hJ4CYvABh_vJ19BqY1e_IcR20YF5xrpBN3YjKKJ4sDUlSoAYUesA7wbc7lgoqnYRx4dDVEvgOhs8VVIU2-4TAa34GGk3JNjXbkT9gQ7YscOzpwBB6PsH" alt="ELTRIVIAN Tecnologia" class="h-24 w-auto object-contain">
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <script src="/js/pages/recuperar-senha.js"></script>
+
+
+</body></html>

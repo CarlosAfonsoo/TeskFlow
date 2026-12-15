@@ -1,0 +1,19 @@
+/*
+ * =============================================================================
+ * TaskFlow — Estilos base (comuns a todas as telas)
+ * =============================================================================
+ * Carregado por todas as páginas, antes de css/pages/<tela>.css.
+ *
+ * - .material-symbols-*: fixa o tamanho dos ícones do Google Material Symbols
+ *   em 1em antes de a fonte carregar, evitando que o nome do ícone apareça
+ *   como texto e desloque o layout.
+ * - [hidden]: garante que o atributo hidden esconda o elemento mesmo quando
+ *   uma classe do Tailwind (ex.: flex, grid) define outro display. Os
+ *   scripts das telas usam `el.hidden = true/false` para mostrar e esconder.
+ *
+ * Coloque aqui só o que for realmente igual em todas as telas.
+ * =============================================================================
+ */
+
+.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+[hidden] { display: none !important; }
