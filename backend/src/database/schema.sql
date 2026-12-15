@@ -1,0 +1,1 @@
+-- Esquema do banco SQLite do TaskFlow (ver docs/ARCHITECTURE.md, seção 7)
